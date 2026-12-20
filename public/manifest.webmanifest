@@ -1,0 +1,11 @@
+{
+  "name": "WEIVOO AI",
+  "short_name": "WEIVOO",
+  "description": "Интеллектуальный помощник для программирования",
+  "lang": "ru",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f8fc",
+  "theme_color": "#f7f8fc",
+  "orientation": "portrait"
+}
