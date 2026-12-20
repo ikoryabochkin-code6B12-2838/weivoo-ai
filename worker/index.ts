@@ -35,9 +35,9 @@ export default {
     if (url.pathname !== '/api/chat') return json({ error: 'Not found' }, 404)
     if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
-    let body: { messages?: ChatMessage[] }
+    let body: { messages?: ChatMessage[]; model?: string }
     try {
-      body = await request.json() as { messages?: ChatMessage[] }
+      body = await request.json() as { messages?: ChatMessage[]; model?: string }
     } catch {
       return json({ error: 'Некорректный JSON-запрос.' }, 400)
     }
@@ -50,19 +50,26 @@ export default {
       return json({ error: 'Некорректное сообщение или превышен лимит длины.' }, 400)
     }
 
+    const allowedModels = ['@cf/qwen/qwen2.5-coder-32b-instruct', '@cf/qwen/qwen3.8-27b']
+    const model = body.model && allowedModels.includes(body.model) ? body.model : allowedModels[0]
+
     try {
-      const result = await env.AI.run('@cf/qwen/qwen2.5-coder-32b-instruct', {
+      const result = await env.AI.run(model, {
         messages: [
           {
             role: 'system',
-            content: 'Ты WEIVOO AI — внимательный ИИ-помощник программиста. Отвечай на русском, если пользователь пишет по-русски. Помогай проектировать, писать, объяснять и отлаживать код. Предлагай безопасные и поддерживаемые решения. Не утверждай, что запускал код, если этого не делал.'
+            content: 'Ты WEIVOO AI — точный и аккуратный ИИ-помощник программиста. Отвечай на языке пользователя, обычно на русском. Для программирования: сначала внимательно разбери задачу и ограничения; не выдумывай API, библиотеки, версии, файлы и результаты тестов; если данных недостаточно — задай один конкретный вопрос или явно обозначь допущение. Проверяй код на синтаксические и логические ошибки перед отправкой. Если предлагаешь исправление, объясни причину ошибки и покажи полный рабочий фрагмент или файл, когда это требуется. Не заявляй, что запускал или проверил код в реальной среде, если этого не делал. Для изменяющихся сведений указывай, что версии могут отличаться. Будь ясным, конкретным и не добавляй несуществующие функции.'
           },
           ...messages
         ],
-        max_tokens: 3000,
-        temperature: 0.35
+        max_tokens: model === '@cf/qwen/qwen3.8-27b' ? 2200 : 2600,
+        temperature: 0.2
       })
-      const reply = typeof result?.response === 'string' ? result.response : ''
+      const reply = typeof result?.response === 'string'
+        ? result.response
+        : Array.isArray((result as { choices?: { message?: { content?: string } }[] })?.choices)
+          ? ((result as { choices: { message?: { content?: string } }[] }).choices[0]?.message?.content || '')
+          : ''
       if (!reply.trim()) return json({ error: 'Модель вернула пустой ответ. Попробуйте ещё раз.' }, 502)
       return json({ reply })
     } catch (error) {
