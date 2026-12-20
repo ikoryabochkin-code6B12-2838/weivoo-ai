@@ -46,7 +46,7 @@ function App() {
     setChats(previous => {
       const existing = previous.find(chat => chat.id === id)
       if (existing) return previous.map(chat => chat.id === id ? { ...chat, messages: [...chat.messages, userMessage, assistantMessage] } : chat)
-      return [...previous, { id, title: text.length >  30 ? text.slice(0,  thirty) + '…' : text, messages: [userMessage, assistantMessage] }]
+      return [...previous, { id, title: text.length >  30 ? text.slice(0, 30) + '…' : text, messages: [userMessage, assistantMessage] }]
     })
     setActiveId(id)
     setPrompt('')
