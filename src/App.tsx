@@ -33,25 +33,42 @@ function App() {
     inputRef.current?.focus()
   }
 
-  function sendMessage(value = prompt) {
+  const [isSending, setIsSending] = useState(false)
+  const [apiError, setApiError] = useState('')
+
+  async function sendMessage(value = prompt) {
     const text = value.trim()
-    if (!text) return
+    if (!text || isSending) return
     const id = activeId ?? Date.now()
     const userMessage: Message = { id: Date.now(), role: 'user', text }
-    const assistantMessage: Message = {
-      id: Date.now() + 1,
-      role: 'assistant',
-      text: 'Интерфейс WEIVOO AI уже работает. Чтобы я мог действительно генерировать и анализировать код, нужно подключить серверную часть и провайдера языковой модели. Сейчас это демонстрационный режим — ответы модели ещё не подключены.\n\nСледующий шаг разработки: безопасный API на сервере, чтобы секретный ключ модели никогда не попадал в браузер.'
-    }
+    const previousMessages = chats.find(chat => chat.id === id)?.messages ?? []
     setChats(previous => {
       const existing = previous.find(chat => chat.id === id)
-      if (existing) return previous.map(chat => chat.id === id ? { ...chat, messages: [...chat.messages, userMessage, assistantMessage] } : chat)
-      return [...previous, { id, title: text.length >  30 ? text.slice(0, 30) + '…' : text, messages: [userMessage, assistantMessage] }]
+      if (existing) return previous.map(chat => chat.id === id ? { ...chat, messages: [...chat.messages, userMessage] } : chat)
+      return [...previous, { id, title: text.length > 30 ? text.slice(0, 30) + '…' : text, messages: [userMessage] }]
     })
     setActiveId(id)
     setPrompt('')
+    setApiError('')
+    setIsSending(true)
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: [...previousMessages, userMessage].map(message => ({ role: message.role, content: message.text })) })
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.error || 'Ошибка сервера (' + response.status + ')')
+      if (typeof data.reply !== 'string' || !data.reply.trim()) throw new Error('Модель вернула пустой ответ.')
+      const assistantMessage: Message = { id: Date.now() + 1, role: 'assistant', text: data.reply }
+      setChats(previous => previous.map(chat => chat.id === id ? { ...chat, messages: [...chat.messages, assistantMessage] } : chat))
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Не удалось связаться с WEIVOO AI.')
+    } finally {
+      setIsSending(false)
+      inputRef.current?.focus()
+    }
   }
-
   async function copyText(text: string, id: number) {
     try {
       await navigator.clipboard.writeText(text)
@@ -90,7 +107,7 @@ function App() {
             {!sidebarOpen && <button className="icon-button" onClick={() => setSidebarOpen(true)} aria-label="Открыть меню"><Menu size={19} /></button>}
             <div className="breadcrumb">Рабочее пространство <span>/</span> <strong>AI-ассистент</strong></div>
           </div>
-          <div className="topbar-right"><div className="status-pill"><span /> Демонстрационный режим</div><button className="icon-button" aria-label="Настройки" onClick={() => alert('Настройки появятся позже.')}><Settings2 size={18} /></button></div>
+          <div className="topbar-right"><div className="status-pill"><span /> AI API</div><button className="icon-button" aria-label="Настройки" onClick={() => alert('Настройки появятся позже.')}><Settings2 size={18} /></button></div>
         </header>
         <section className={hasMessages ? 'conversation-view' : 'welcome-view'}>
           {hasMessages ? <div className="messages-wrap">
@@ -101,20 +118,20 @@ function App() {
                 {message.role === 'assistant' && <div className="message-actions"><button onClick={() => copyText(message.text, message.id)}><Copy size={13} /> {copied === message.id ? 'Скопировано' : 'Копировать'}</button></div>}
               </div>
             </article>)}
-            <div className="demo-notice"><span className="notice-dot" /> Это preview интерфейса. Подключение настоящей ИИ-модели — следующий этап.</div>
+            {isSending && <div className="message-row assistant"><div className="message-avatar"><Sparkles size={16} /></div><div className="message-content"><div className="message-author">WEIVOO AI</div><p>Анализирую запрос и готовлю ответ…</p></div></div>}{apiError && <div className="demo-notice"><span className="notice-dot" /> {apiError}</div>}
           </div> : <div className="welcome-content">
             <div className="welcome-badge"><span className="badge-spark"><Sparkles size={14} /></span> Ваш AI-партнёр для разработки</div>
             <h1>Создавайте смелее.<br /><span>Код — проще.</span></h1>
             <p className="welcome-subtitle">Опишите задачу, и WEIVOO поможет пройти путь от идеи до рабочего кода.</p>
-            <div className="starter-grid">{starters.map(({ icon: Icon, title, desc, prompt: starterPrompt }) => <button className="starter-card" key={title} onClick={() => sendMessage(starterPrompt)}><div className="starter-icon"><Icon size={18} /></div><strong>{title}</strong><span>{desc}</span><div className="card-arrow">↗</div></button>)}</div>
+            <div className="starter-grid">{starters.map(({ icon: Icon, title, desc, prompt: starterPrompt }) => <button className="starter-card" key={title} onClick={() => void sendMessage(starterPrompt)}><div className="starter-icon"><Icon size={18} /></div><strong>{title}</strong><span>{desc}</span><div className="card-arrow">↗</div></button>)}</div>
           </div>}
         </section>
         <div className="composer-area">
           <div className="composer">
-            <textarea ref={inputRef} value={prompt} onChange={event => setPrompt(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage() } }} placeholder="Опишите, что хотите создать..." rows={2} />
-            <div className="composer-footer"><div className="composer-tools"><button className="tool-button" onClick={() => alert('Загрузка файлов появится после подключения backend.')}><Paperclip size={16} /> <span>Прикрепить файл</span></button><div className="model-select"><span className="model-dot" /> WEIVOO Code <ChevronDown size={14} /></div></div><button className="send-button" onClick={() => sendMessage()} disabled={!prompt.trim()} aria-label="Отправить сообщение"><ArrowUp size={18} /></button></div>
+            <textarea ref={inputRef} value={prompt} onChange={event => setPrompt(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendMessage() } }} placeholder={isSending ? "WEIVOO AI отвечает..." : "Опишите, что хотите создать..."} rows={2} />
+            <div className="composer-footer"><div className="composer-tools"><button className="tool-button" onClick={() => alert('Загрузка файлов появится после подключения backend.')}><Paperclip size={16} /> <span>Прикрепить файл</span></button><div className="model-select"><span className="model-dot" /> WEIVOO Code <ChevronDown size={14} /></div></div><button className="send-button" onClick={() => void sendMessage()} disabled={!prompt.trim() || isSending} aria-label="Отправить сообщение"><ArrowUp size={18} /></button></div>
           </div>
-          <div className="composer-caption">WEIVOO AI может ошибаться. Проверяйте важные изменения в коде.</div>
+          <div className="composer-caption">Ответы создаются языковой моделью. Проверяйте важные изменения в коде.</div>
         </div>
         <footer className="app-footer"><span>© 2026 WEIVOO AI</span><span><span className="footer-live" /> Все системы интерфейса работают</span><a href="https://github.com/ikoryabochkin-code6B12-2838/weivoo-ai" target="_blank" rel="noreferrer"><Github size={14} /> GitHub</a></footer>
       </main>
