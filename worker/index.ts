@@ -25,21 +25,21 @@ export default {
     if (!Array.isArray(messages) || messages.length === 0 || messages.length > 30) return json({ error: 'Передайте от 1 до 30 сообщений.' }, 400)
     if (messages.some(m => !m || !['user', 'assistant'].includes(m.role) || typeof m.content !== 'string' || m.content.length > 12000)) return json({ error: 'Некорректное сообщение или превышен лимит длины.' }, 400)
     const baseUrl = (env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '')
-    const model = env.AI_MODEL || 'gpt-4o-mini'
+    const model = env.AI_MODEL || 'gpt-6.2-sol'
     try {
-      const upstream = await fetch(baseUrl + '/chat/completions', {
+      const upstream = await fetch(baseUrl + '/responses', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + env.AI_API_KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model,
-          messages: [{ role: 'system', content: 'Ты WEIVOO AI — внимательный ИИ-помощник программиста. Отвечай на русском, если пользователь пишет по-русски. Помогай проектировать, писать, объяснять и отлаживать код. Предлагай безопасные и поддерживаемые решения. Не утверждай, что запускал код, если этого не делал.' }, ...messages],
-          temperature: 0.2
+          instructions: 'Ты WEIVOO AI — внимательный ИИ-помощник программиста. Отвечай на русском, если пользователь пишет по-русски. Помогай проектировать, писать, объяснять и отлаживать код. Предлагай безопасные и поддерживаемые решения. Не утверждай, что запускал код, если этого не делал.',
+          input: messages.map(message => ({ role: message.role, content: [{ type: 'input_text', text: message.content }] })),
+          max_output_tokens: 3000
         })
       })
-      const result = await upstream.json() as { choices?: { message?: { content?: string | { text?: string }[] } }[]; error?: { message?: string } }
+      const result = await upstream.json() as { output_text?: string; output?: { content?: { type?: string; text?: string }[] }[]; error?: { message?: string } }
       if (!upstream.ok) return json({ error: result.error?.message || 'Провайдер модели вернул ошибку.' }, upstream.status)
-      const content = result.choices?.[0]?.message?.content
-      const reply = typeof content === 'string' ? content : Array.isArray(content) ? content.map(p => p.text || '').join('\n') : ''
+      const reply = result.output_text || result.output?.flatMap(item => item.content || []).filter(part => part.type === 'output_text').map(part => part.text || '').join('\n') || ''
       if (!reply.trim()) return json({ error: 'Провайдер вернул пустой ответ.' }, 502)
       return json({ reply })
     } catch { return json({ error: 'Не удалось связаться с провайдером ИИ. Попробуйте ещё раз.' }, 502) }
