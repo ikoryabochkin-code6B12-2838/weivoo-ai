@@ -11,10 +11,10 @@ npm run dev
 The chat sends requests to POST /api/chat. The API is implemented in worker/index.ts.
 
 ## Connect an AI provider
-The Worker uses an OpenAI-compatible Chat Completions API. Configure these Cloudflare Worker secrets/variables:
+The Worker uses an OpenAI Responses API. Configure these Cloudflare Worker secrets/variables:
 - AI_API_KEY — required secret. Add it as a Cloudflare secret; never commit it.
 - AI_BASE_URL — optional API base URL; defaults to https://api.openai.com/v1.
-- AI_MODEL — optional model ID; defaults to gpt-4o-mini.
+- AI_MODEL — optional model ID; defaults to gpt-6.2-sol.
 
 Deploy after configuring the secret:
 ```bash
