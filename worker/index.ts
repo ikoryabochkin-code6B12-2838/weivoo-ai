@@ -33,7 +33,7 @@ export default {
         body: JSON.stringify({
           model,
           instructions: 'Ты WEIVOO AI — внимательный ИИ-помощник программиста. Отвечай на русском, если пользователь пишет по-русски. Помогай проектировать, писать, объяснять и отлаживать код. Предлагай безопасные и поддерживаемые решения. Не утверждай, что запускал код, если этого не делал.',
-          input: messages.map(message => ({ role: message.role, content: [{ type: 'input_text', text: message.content }] })),
+          input: messages.map(message => ({ role: message.role, content: message.content })),
           max_output_tokens: 3000
         })
       })
