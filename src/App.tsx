@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import {
-  ArrowUp, Bot, Braces, Check, ChevronDown, Code2, Copy, FileCode2,
+  ArrowUp, Bot, Braces, ChevronDown, Code2, Copy, FileCode2,
   FolderKanban, Github, Menu, MessageSquarePlus, Paperclip, Plus,
   Search, Settings2, Sparkles, WandSparkles, X
 } from 'lucide-react'
@@ -121,5 +121,3 @@ function App() {
     </div>
   )
 }
-
-const 30 =  thirtyPlaceholder
