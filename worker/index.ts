@@ -7,7 +7,7 @@ export interface Env {
         max_tokens: number
         temperature: number
       }
-    ): Promise<{ response?: string }>
+    ): Promise<{ response?: string; choices?: { message?: { content?: string } }[] }>
   }
 }
 
