@@ -7,7 +7,10 @@ import {
 import './styles.css'
 
 type Message = { id: number; role: 'user' | 'assistant'; text: string; code?: string }
-type Chat = { id: number; title: string; messages: Message[] }\n\nconst API_URL = 'https://weivoo-ai.ikoryabochkin.workers.dev/api/chat'\nconst CHAT_STORAGE_KEY = 'weivoo-ai-chats-v1'
+type Chat = { id: number; title: string; messages: Message[] }
+
+const API_URL = 'https://weivoo-ai.ikoryabochkin.workers.dev/api/chat'
+const CHAT_STORAGE_KEY = 'weivoo-ai-chats-v1'
 
 const starters = [
   { icon: Code2, title: 'Написать код', desc: 'Создай функцию или целый компонент', prompt: 'Напиши на TypeScript функцию debounce с понятными комментариями.' },
@@ -17,7 +20,9 @@ const starters = [
 ]
 
 function App() {
-  const [chats, setChats] = useState<Chat[]>(() => {\n    try { return JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY) || '[]') as Chat[] } catch { return [] }\n  })
+  const [chats, setChats] = useState<Chat[]>(() => {
+    try { return JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY) || '[]') as Chat[] } catch { return [] }
+  })
   const [activeId, setActiveId] = useState<number | null>(null)
   const [prompt, setPrompt] = useState('')
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 620)
@@ -34,7 +39,11 @@ function App() {
   }
 
   const [isSending, setIsSending] = useState(false)
-  const [apiError, setApiError] = useState('')\n\n  useEffect(() => {\n    try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(chats)) } catch { /* storage can be unavailable */ }\n  }, [chats])
+  const [apiError, setApiError] = useState('')
+
+  useEffect(() => {
+    try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(chats)) } catch { /* storage can be unavailable */ }
+  }, [chats])
 
   async function sendMessage(value = prompt) {
     const text = value.trim()
