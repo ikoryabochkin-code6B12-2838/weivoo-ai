@@ -16,12 +16,6 @@ const MODELS = [
   { id: '@cf/qwen/qwen2.5-coder-32b-instruct', name: 'Qwen Coder 32B', description: 'Специалист по программированию', tag: 'Код' },
   { id: '@cf/qwen/qwen3.8-27b', name: 'Qwen 3.8 27B', description: 'Универсальная модель с рассуждением', tag: 'Умная' }
 ]
-const PREFS_KEY = 'weivoo-ai-prefs-v1'
-const MODELS = [
-  { id: '@cf/qwen/qwen2.5-coder-32b-instruct', name: 'Qwen Coder 32B', description: 'Специалист по программированию', tag: 'Код' },
-  { id: '@cf/qwen/qwen3.8-27b', name: 'Qwen 3.8 27B', description: 'Универсальная модель с рассуждением', tag: 'Умная' }
-]
-
 const starters = [
   { icon: Code2, title: 'Написать код', desc: 'Создай функцию или целый компонент', prompt: 'Напиши на TypeScript функцию debounce с понятными комментариями.' },
   { icon: Search, title: 'Найти ошибку', desc: 'Разберись, почему код не работает', prompt: 'Помоги разобраться, как правильно искать и исправлять ошибки в JavaScript.' },
@@ -66,19 +60,6 @@ function App() {
   useEffect(() => {
     try { localStorage.setItem(PREFS_KEY, JSON.stringify({ model, theme, accent, fontSize })) } catch { /* storage can be unavailable */ }
   }, [model, theme, accent, fontSize])
-  const [model, setModel] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}').model || MODELS[0].id } catch { return MODELS[0].id }
-  })
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}').theme || 'light' } catch { return 'light' }
-  })
-  const [accent, setAccent] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}').accent || 'violet' } catch { return 'violet' }
-  })
-  const [fontSize, setFontSize] = useState(() => {
-    try { return Number(JSON.parse(localStorage.getItem(PREFS_KEY) || '{}').fontSize) || 17 } catch { return 17 }
-  })
-  const [settingsOpen, setSettingsOpen] = useState(false)
   useEffect(() => {
     try { localStorage.setItem(PREFS_KEY, JSON.stringify({ model, theme, accent, fontSize })) } catch { /* storage can be unavailable */ }
   }, [model, theme, accent, fontSize])
@@ -204,27 +185,7 @@ function App() {
             <button className="settings-done" onClick={() => setSettingsOpen(false)}>Готово</button>
           </section>
         </div>}
-        {settingsOpen && <div className="settings-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setSettingsOpen(false) }}>
-          <section className="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-            <div className="settings-heading"><div><span className="settings-eyebrow">WEIVOO AI</span><h2 id="settings-title">Настройки</h2></div><button className="icon-button" onClick={() => setSettingsOpen(false)} aria-label="Закрыть настройки"><X size={19} /></button></div>
-            <div className="settings-section"><div className="settings-label"><Bot size={17} /><div><strong>Модель ИИ</strong><small>Выберите модель для новых ответов</small></div></div>
-              {MODELS.map(item => <button key={item.id} className={model === item.id ? 'model-option chosen' : 'model-option'} onClick={() => setModel(item.id)}><span><strong>{item.name}</strong><small>{item.description}</small></span><span className="model-tag">{item.tag}</span>{model === item.id && <Check size={17} />}</button>)}
-            </div>
-            <div className="settings-section"><div className="settings-label"><Sun size={17} /><div><strong>Оформление</strong><small>Светлая или тёмная тема</small></div></div>
-              <div className="setting-segment"><button className={theme === 'light' ? 'selected' : ''} onClick={() => setTheme('light')}><Sun size={16} /> Светлая</button><button className={theme === 'dark' ? 'selected' : ''} onClick={() => setTheme('dark')}><Moon size={16} /> Тёмная</button></div>
-            </div>
-            <div className="settings-section"><div className="settings-label"><Palette size={17} /><div><strong>Цвет акцента</strong><small>Цвет кнопок и выделений</small></div></div>
-              <div className="accent-options">{['violet','blue','green','rose'].map(color => <button key={color} aria-label={color} title={color} className={`accent-swatch ${color} ${accent === color ? 'chosen' : ''}`} onClick={() => setAccent(color)}>{accent === color && <Check size={15} />}</button>)}</div>
-            </div>
-            <div className="settings-section"><div className="settings-label"><Type size={17} /><div><strong>Размер текста</strong><small>Сейчас: {fontSize}px</small></div></div>
-              <input className="font-slider" type="range" min="15" max="22" step="1" value={fontSize} onChange={event => setFontSize(Number(event.target.value))} />
-              <div className="font-range"><span>А поменьше</span><span>А побольше</span></div>
-            </div>
-            <p className="settings-footnote">Настройки сохраняются на этом устройстве. Выбор модели применяется к новым сообщениям.</p>
-            <button className="settings-done" onClick={() => setSettingsOpen(false)}>Готово</button>
-          </section>
-        </div>}
-        <footer className="app-footer"><span>© 2026 WEIVOO AI</span><span><span className="footer-live" /> Все системы интерфейса работают</span><a href="https://github.com/ikoryabochkin-code6B12-2838/weivoo-ai" target="_blank" rel="noreferrer"><Github size={14} /> GitHub</a></footer>
+                <footer className="app-footer"><span>© 2026 WEIVOO AI</span><span><span className="footer-live" /> Все системы интерфейса работают</span><a href="https://github.com/ikoryabochkin-code6B12-2838/weivoo-ai" target="_blank" rel="noreferrer"><Github size={14} /> GitHub</a></footer>
       </main>
     </div>
   )
