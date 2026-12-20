@@ -20,7 +20,7 @@ function App() {
   const [chats, setChats] = useState<Chat[]>(() => {\n    try { return JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY) || '[]') as Chat[] } catch { return [] }\n  })
   const [activeId, setActiveId] = useState<number | null>(null)
   const [prompt, setPrompt] = useState('')
-  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 620)
   const [copied, setCopied] = useState<number | null>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const activeChat = chats.find(chat => chat.id === activeId) ?? null
