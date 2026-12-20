@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowUp, Bot, Braces, ChevronDown, Code2, Copy, FileCode2,
   FolderKanban, Github, Menu, MessageSquarePlus, Paperclip, Plus,
-  Search, Settings2, Sparkles, WandSparkles, X
+  Search, Settings2, Sparkles, WandSparkles, X, Sun, Moon, Palette, Type, Check
 } from 'lucide-react'
 import './styles.css'
 
@@ -11,6 +11,11 @@ type Chat = { id: number; title: string; messages: Message[] }
 
 const API_URL = 'https://weivoo-ai.ikoryabochkin.workers.dev/api/chat'
 const CHAT_STORAGE_KEY = 'weivoo-ai-chats-v1'
+const PREFS_KEY = 'weivoo-ai-prefs-v1'
+const MODELS = [
+  { id: '@cf/qwen/qwen2.5-coder-32b-instruct', name: 'Qwen Coder 32B', description: 'Специалист по программированию', tag: 'Код' },
+  { id: '@cf/qwen/qwen3.8-27b', name: 'Qwen 3.8 27B', description: 'Универсальная модель с рассуждением', tag: 'Умная' }
+]
 
 const starters = [
   { icon: Code2, title: 'Написать код', desc: 'Создай функцию или целый компонент', prompt: 'Напиши на TypeScript функцию debounce с понятными комментариями.' },
@@ -40,6 +45,22 @@ function App() {
 
   const [isSending, setIsSending] = useState(false)
   const [apiError, setApiError] = useState('')
+  const [model, setModel] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}').model || MODELS[0].id } catch { return MODELS[0].id }
+  })
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}').theme || 'light' } catch { return 'light' }
+  })
+  const [accent, setAccent] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}').accent || 'violet' } catch { return 'violet' }
+  })
+  const [fontSize, setFontSize] = useState(() => {
+    try { return Number(JSON.parse(localStorage.getItem(PREFS_KEY) || '{}').fontSize) || 17 } catch { return 17 }
+  })
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  useEffect(() => {
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify({ model, theme, accent, fontSize })) } catch { /* storage can be unavailable */ }
+  }, [model, theme, accent, fontSize])
 
   useEffect(() => {
     try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(chats)) } catch { /* storage can be unavailable */ }
@@ -64,7 +85,7 @@ function App() {
       const response = await fetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: [...previousMessages, userMessage].map(message => ({ role: message.role, content: message.text })) })
+        body: JSON.stringify({ model, messages: [...previousMessages, userMessage].map(message => ({ role: message.role, content: message.text })) })
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error || 'Ошибка сервера (' + response.status + ')')
@@ -89,7 +110,7 @@ function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell theme-${theme} accent-${accent}`} style={{ '--chat-font-size': `${fontSize}px` } as React.CSSProperties}>
       {sidebarOpen && <aside className="sidebar">
         <div className="brand-row">
           <div className="brand-mark"><Sparkles size={19} strokeWidth={2.4} /></div>
@@ -116,7 +137,7 @@ function App() {
             {!sidebarOpen && <button className="icon-button" onClick={() => setSidebarOpen(true)} aria-label="Открыть меню"><Menu size={19} /></button>}
             <div className="breadcrumb">Рабочее пространство <span>/</span> <strong>AI-ассистент</strong></div>
           </div>
-          <div className="topbar-right"><div className="status-pill"><span /> AI API</div><button className="icon-button" aria-label="Настройки" onClick={() => alert('Настройки появятся позже.')}><Settings2 size={18} /></button></div>
+          <div className="topbar-right"><div className="status-pill"><span /> AI API</div><button className="icon-button" aria-label="Настройки" onClick={() => setSettingsOpen(true)}><Settings2 size={18} /></button></div>
         </header>
         <section className={hasMessages ? 'conversation-view' : 'welcome-view'}>
           {hasMessages ? <div className="messages-wrap">
@@ -138,10 +159,30 @@ function App() {
         <div className="composer-area">
           <div className="composer">
             <textarea ref={inputRef} value={prompt} onChange={event => setPrompt(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendMessage() } }} placeholder={isSending ? "WEIVOO AI отвечает..." : "Опишите, что хотите создать..."} rows={2} />
-            <div className="composer-footer"><div className="composer-tools"><button className="tool-button" onClick={() => alert('Загрузка файлов появится после подключения backend.')}><Paperclip size={16} /> <span>Прикрепить файл</span></button><div className="model-select"><span className="model-dot" /> WEIVOO Code <ChevronDown size={14} /></div></div><button className="send-button" onClick={() => void sendMessage()} disabled={!prompt.trim() || isSending} aria-label="Отправить сообщение"><ArrowUp size={18} /></button></div>
+            <div className="composer-footer"><div className="composer-tools"><button className="tool-button" onClick={() => alert('Загрузка файлов появится после подключения backend.')}><Paperclip size={16} /> <span>Прикрепить файл</span></button><label className="model-select" title="Выбрать модель"><span className="model-dot" /><select aria-label="Модель ИИ" value={model} onChange={event => setModel(event.target.value)}>{MODELS.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select><ChevronDown size={14} /></label></div><button className="send-button" onClick={() => void sendMessage()} disabled={!prompt.trim() || isSending} aria-label="Отправить сообщение"><ArrowUp size={18} /></button></div>
           </div>
           <div className="composer-caption">Ответы создаются языковой моделью. Проверяйте важные изменения в коде.</div>
         </div>
+        {settingsOpen && <div className="settings-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setSettingsOpen(false) }}>
+          <section className="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+            <div className="settings-heading"><div><span className="settings-eyebrow">WEIVOO AI</span><h2 id="settings-title">Настройки</h2></div><button className="icon-button" onClick={() => setSettingsOpen(false)} aria-label="Закрыть настройки"><X size={19} /></button></div>
+            <div className="settings-section"><div className="settings-label"><Bot size={17} /><div><strong>Модель ИИ</strong><small>Выберите модель для новых ответов</small></div></div>
+              {MODELS.map(item => <button key={item.id} className={model === item.id ? 'model-option chosen' : 'model-option'} onClick={() => setModel(item.id)}><span><strong>{item.name}</strong><small>{item.description}</small></span><span className="model-tag">{item.tag}</span>{model === item.id && <Check size={17} />}</button>)}
+            </div>
+            <div className="settings-section"><div className="settings-label"><Sun size={17} /><div><strong>Оформление</strong><small>Светлая или тёмная тема</small></div></div>
+              <div className="setting-segment"><button className={theme === 'light' ? 'selected' : ''} onClick={() => setTheme('light')}><Sun size={16} /> Светлая</button><button className={theme === 'dark' ? 'selected' : ''} onClick={() => setTheme('dark')}><Moon size={16} /> Тёмная</button></div>
+            </div>
+            <div className="settings-section"><div className="settings-label"><Palette size={17} /><div><strong>Цвет акцента</strong><small>Цвет кнопок и выделений</small></div></div>
+              <div className="accent-options">{['violet','blue','green','rose'].map(color => <button key={color} aria-label={color} title={color} className={`accent-swatch ${color} ${accent === color ? 'chosen' : ''}`} onClick={() => setAccent(color)}>{accent === color && <Check size={15} />}</button>)}</div>
+            </div>
+            <div className="settings-section"><div className="settings-label"><Type size={17} /><div><strong>Размер текста</strong><small>Сейчас: {fontSize}px</small></div></div>
+              <input className="font-slider" type="range" min="15" max="22" step="1" value={fontSize} onChange={event => setFontSize(Number(event.target.value))} />
+              <div className="font-range"><span>А поменьше</span><span>А побольше</span></div>
+            </div>
+            <p className="settings-footnote">Настройки сохраняются на этом устройстве. Выбор модели применяется к новым сообщениям.</p>
+            <button className="settings-done" onClick={() => setSettingsOpen(false)}>Готово</button>
+          </section>
+        </div>}
         <footer className="app-footer"><span>© 2026 WEIVOO AI</span><span><span className="footer-live" /> Все системы интерфейса работают</span><a href="https://github.com/ikoryabochkin-code6B12-2838/weivoo-ai" target="_blank" rel="noreferrer"><Github size={14} /> GitHub</a></footer>
       </main>
     </div>
