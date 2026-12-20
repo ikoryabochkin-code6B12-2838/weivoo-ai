@@ -2,6 +2,9 @@ name = "weivoo-ai"
 main = "worker/index.ts"
 compatibility_date = "2026-12-20"
 
+[ai]
+binding = "AI"
+
 [assets]
 directory = "./dist"
 binding = "ASSETS"
