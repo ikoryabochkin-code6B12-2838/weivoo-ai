@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowUp, Bot, Braces, ChevronDown, Code2, Copy, FileCode2,
   FolderKanban, Github, Menu, MessageSquarePlus, Paperclip, Plus,
@@ -7,7 +7,7 @@ import {
 import './styles.css'
 
 type Message = { id: number; role: 'user' | 'assistant'; text: string; code?: string }
-type Chat = { id: number; title: string; messages: Message[] }
+type Chat = { id: number; title: string; messages: Message[] }\n\nconst API_URL = 'https://weivoo-ai.ikoryabochkin.workers.dev/api/chat'\nconst CHAT_STORAGE_KEY = 'weivoo-ai-chats-v1'
 
 const starters = [
   { icon: Code2, title: 'Написать код', desc: 'Создай функцию или целый компонент', prompt: 'Напиши на TypeScript функцию debounce с понятными комментариями.' },
@@ -17,7 +17,7 @@ const starters = [
 ]
 
 function App() {
-  const [chats, setChats] = useState<Chat[]>([])
+  const [chats, setChats] = useState<Chat[]>(() => {\n    try { return JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY) || '[]') as Chat[] } catch { return [] }\n  })
   const [activeId, setActiveId] = useState<number | null>(null)
   const [prompt, setPrompt] = useState('')
   const [sidebarOpen, setSidebarOpen] = useState(true)
@@ -34,7 +34,7 @@ function App() {
   }
 
   const [isSending, setIsSending] = useState(false)
-  const [apiError, setApiError] = useState('')
+  const [apiError, setApiError] = useState('')\n\n  useEffect(() => {\n    try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(chats)) } catch { /* storage can be unavailable */ }\n  }, [chats])
 
   async function sendMessage(value = prompt) {
     const text = value.trim()
@@ -52,7 +52,7 @@ function App() {
     setApiError('')
     setIsSending(true)
     try {
-      const response = await fetch('/api/chat', {
+      const response = await fetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: [...previousMessages, userMessage].map(message => ({ role: message.role, content: message.text })) })
@@ -98,7 +98,7 @@ function App() {
         </div>
         <div className="sidebar-bottom">
           <div className="plan-card"><div className="plan-icon"><Sparkles size={16} /></div><div><strong>WEIVOO Preview</strong><small>Ранняя версия продукта</small></div><span className="plan-dot" /></div>
-          <button className="profile-row" onClick={() => alert('Настройки профиля добавим позже.')}><div className="avatar">W</div><div><strong>Мой аккаунт</strong><small>Локальный preview</small></div><Settings2 size={17} /></button>
+          <button className="profile-row" onClick={() => alert('Настройки профиля добавим позже.')}><div className="avatar">W</div><div><strong>Мой аккаунт</strong><small>История сохраняется на устройстве</small></div><Settings2 size={17} /></button>
         </div>
       </aside>}
       <main className="main-panel">
